@@ -32,6 +32,14 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      # O Pages manda o navegador guardar arquivos por 10 min. Pôr a versão do
+      # commit em cada endereço (app.js?v=abc123) faz todo mundo pegar a versão nova.
+      - name: Versionar arquivos do site
+        run: |
+          V="${GITHUB_SHA::8}"
+          find site -name '*.js' -exec sed -i -E "s#(from '\./[a-z-]+\.js)'#\1?v=${V}'#g" {} +
+          find site -name '*.html' -exec sed -i -E "s#((src|href)=\"(\.\./)?[a-z-]+\.(js|css))\"#\1?v=${V}\"#g" {} +
+          grep -rn "?v=${V}" site | head -20
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
