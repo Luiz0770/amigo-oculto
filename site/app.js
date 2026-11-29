@@ -3,14 +3,20 @@ import { el, render, carregando, cabecalho } from './ui.js';
 import { mascararTelefone, normalizarTelefone, telefoneValido, emailDoTelefone } from './telefone.js';
 import { telaAdmin } from './admin.js';
 
+// /amigo-oculto/admin/ é a entrada do organizador; a raiz é a entrada da família.
+const NA_PAGINA_ADMIN = /\/admin\/?$/.test(location.pathname);
+
 async function iniciar(aviso = '') {
   carregando();
   try {
     const { data: { session } } = await sb.auth.getSession();
-    if (!session) return telaEntrada(aviso);
+    if (!session) return NA_PAGINA_ADMIN ? telaPaginaAdmin() : telaEntrada(aviso);
     const { data: ehAdmin, error: erroAdmin } = await sb.rpc('is_admin');
     if (erroAdmin) throw erroAdmin;
     if (ehAdmin) return telaAdmin({ sair });
+    if (NA_PAGINA_ADMIN) {
+      return telaEntradaOrganizador('Você está conectado como participante. Entre com a conta do organizador.');
+    }
     const { data: eu, error } = await sb
       .from('participantes')
       .select('id, nome')
@@ -29,7 +35,7 @@ async function iniciar(aviso = '') {
 
 async function sair() {
   await sb.auth.signOut();
-  telaEntrada();
+  iniciar();
 }
 
 function telaErroConexao(erro) {
@@ -42,8 +48,59 @@ function campo(rotulo, entrada, ...extras) {
   return el('label', { class: 'campo' }, el('span', {}, rotulo), entrada, extras);
 }
 
-function telaEntradaOrganizador() {
+async function telaPaginaAdmin() {
+  const { data: configurado, error } = await sb.rpc('admin_configurado');
+  if (error) return telaErroConexao(error);
+  return configurado ? telaEntradaOrganizador() : telaConfigurarOrganizador();
+}
+
+// Primeiro acesso a /admin: o próprio organizador define o e-mail e a senha.
+// Depois que existe um organizador, a função configurar-admin recusa novas tentativas.
+function telaConfigurarOrganizador() {
   const erro = el('p', { class: 'erro', role: 'alert' });
+  const email = el('input', { name: 'email', type: 'email', autocomplete: 'username', required: true, value: 'admin@amigo-oculto.local' });
+  const senha = el('input', { name: 'senha', type: 'password', autocomplete: 'new-password', minlength: 6, required: true });
+  const confirmacao = el('input', { name: 'confirmacao', type: 'password', autocomplete: 'new-password', required: true });
+  const dica = el('small');
+  const botao = el('button', { type: 'submit', disabled: true }, 'Criar acesso do organizador');
+
+  function validar() {
+    const iguais = senha.value === confirmacao.value;
+    dica.textContent = confirmacao.value && !iguais ? 'As senhas não são iguais.' : '';
+    botao.disabled = !(email.value.includes('@') && senha.value.length >= 6 && iguais);
+  }
+  for (const campoAtual of [email, senha, confirmacao]) campoAtual.addEventListener('input', validar);
+
+  async function enviar(evento) {
+    evento.preventDefault();
+    botao.disabled = true;
+    erro.textContent = '';
+    try {
+      await chamarFuncao('configurar-admin', { email: email.value.trim(), senha: senha.value });
+      const { error } = await sb.auth.signInWithPassword({ email: email.value.trim(), password: senha.value });
+      if (error) throw new Error(erroDeLogin(error, 'E-mail ou senha incorretos.'));
+      await iniciar();
+    } catch (e) {
+      erro.textContent = mensagemErro(e);
+      validar();
+    }
+  }
+
+  render(
+    cabecalho('🎁 Painel do organizador'),
+    el('form', { class: 'card', novalidate: true, onsubmit: enviar },
+      el('h2', {}, 'Primeiro acesso'),
+      el('p', { class: 'dica' }, 'Defina o e-mail e a senha que você vai usar para entrar no painel. Isso só pode ser feito uma vez.'),
+      campo('E-mail', email),
+      campo('Senha (mínimo 6 caracteres)', senha),
+      campo('Repita a senha', confirmacao, dica),
+      erro,
+      botao));
+  senha.focus();
+}
+
+function telaEntradaOrganizador(aviso = '') {
+  const erro = el('p', { class: 'erro', role: 'alert' }, aviso);
   const email = el('input', { name: 'email', type: 'email', autocomplete: 'username', required: true });
   const senha = el('input', { name: 'senha', type: 'password', autocomplete: 'current-password', required: true });
   const botao = el('button', { type: 'submit', disabled: true }, 'Entrar no painel');
@@ -67,14 +124,13 @@ function telaEntradaOrganizador() {
   }
 
   render(
-    cabecalho('🎁 Amigo Oculto da Família'),
+    cabecalho('🎁 Painel do organizador'),
     el('form', { class: 'card', novalidate: true, onsubmit: enviar },
-      el('h2', {}, 'Entrar como organizador'),
+      el('h2', {}, 'Entrar'),
       campo('E-mail', email),
       campo('Senha', senha),
       erro,
-      botao),
-    el('button', { type: 'button', class: 'link', onclick: () => telaEntrada() }, '← Voltar'));
+      botao));
   email.focus();
 }
 
@@ -140,8 +196,7 @@ function telaEntrada(aviso = '', aba = 'entrar') {
       campo('Telefone com DDD', telefone, dicaTelefone),
       campo('Senha (mínimo 6 caracteres)', senha),
       erro,
-      botao),
-    el('button', { type: 'button', class: 'link', onclick: telaEntradaOrganizador }, 'Sou o organizador'));
+      botao));
   (criando ? nome : telefone).focus();
 }
 

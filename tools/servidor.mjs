@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 
 const raiz = join(import.meta.dirname, '..', 'site');
@@ -12,10 +12,19 @@ const tipos = {
 
 createServer(async (req, res) => {
   const caminho = new URL(req.url, 'http://localhost').pathname;
-  const relativo = normalize(caminho === '/' ? '/index.html' : caminho).replace(/^[/\\]+/, '');
+  // Como o GitHub Pages: pasta sem barra redireciona; pasta com barra serve o index.html.
+  const relativo = normalize(caminho.endsWith('/') ? `${caminho}index.html` : caminho).replace(/^[/\\]+/, '');
   if (relativo.startsWith('..')) {
     res.writeHead(403).end();
     return;
+  }
+  try {
+    if ((await stat(join(raiz, relativo))).isDirectory()) {
+      res.writeHead(301, { Location: `${caminho}/` }).end();
+      return;
+    }
+  } catch {
+    // não existe: cai no 404 abaixo
   }
   try {
     const corpo = await readFile(join(raiz, relativo));

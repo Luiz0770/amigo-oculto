@@ -24,7 +24,7 @@ Uma página web única, acessada por **um só link** enviado no grupo do WhatsAp
 
 ## 2. Fluxo de uso
 
-1. O organizador cria, no painel do Supabase (Authentication → Users → Add user), uma conta **só de administrador** com o e-mail `admin@amigo-oculto.local` e uma senha que só ele conhece. O Claude registra essa conta na tabela `administradores` (passo manual, feito uma única vez). Essa conta entra pelo link "Sou o organizador" e **não participa** do sorteio. Para participar, o organizador se cadastra com o telefone, como todo mundo.
+1. O organizador abre `/admin/` e, no **primeiro acesso**, define o e-mail (sugestão: `admin@amigo-oculto.local`) e a senha da conta **só de administrador**. A Edge Function `configurar-admin` cria a conta e a registra em `administradores`, mas só enquanto não existe nenhum organizador; depois disso, recusa sempre (migração `004_primeiro_admin`). Daí em diante, `/admin/` mostra só o login por e-mail e senha. Essa conta **não participa** do sorteio. Para participar, o organizador se cadastra com o telefone na página principal, como todo mundo.
 2. O administrador manda o link no grupo da família.
 3. Cada pessoa cria a conta e vê a tela "Aguardando o sorteio". O nome aparece no painel admin na hora.
 4. O administrador ajusta as listas de permitidos.
@@ -150,7 +150,8 @@ O roteamento é por estado. Ao carregar, a página verifica a sessão, carrega o
 | Sem sessão | **Entrar / Criar conta**, com abas. "Criar conta" tem nome, telefone e senha. "Entrar" tem telefone e senha. |
 | Participante, status `aberto` | **Aguardando:** "Olá, <Nome>! O sorteio ainda não foi feito. Volte aqui quando o organizador avisar." |
 | Participante, status `realizado` | **Revelar:** botão "Ver meu amigo oculto". Ao tocar, mostra o nome em destaque. |
-| Sem sessão, link "Sou o organizador" | **Entrar como organizador:** e-mail e senha |
+| Sem sessão, em `/admin/` | **Primeiro acesso** (define e-mail e senha) se ainda não há organizador; senão, **Entrar** com e-mail e senha |
+| Participante logado, em `/admin/` | Login do organizador, com o aviso "Você está conectado como participante." |
 | Admin | **Painel**, com as seções abaixo. A conta de admin não participa do sorteio. |
 
 **Painel admin:**
@@ -228,6 +229,6 @@ amigo-oculto/
 
 ## 11. Passos manuais do usuário
 
-1. Criar a conta de admin no painel do Supabase (veja a seção 2). Depois disso, o Claude a registra em `administradores`.
+1. Abrir `/admin/` e fazer o primeiro acesso (veja a seção 2).
 2. Publicar a pasta `site/` na Netlify (arrastar e soltar em app.netlify.com/drop) e copiar o link.
 3. Mandar o link no grupo do WhatsApp.
