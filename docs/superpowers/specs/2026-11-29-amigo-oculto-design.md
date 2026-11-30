@@ -232,3 +232,11 @@ amigo-oculto/
 1. Abrir `/admin/` e fazer o primeiro acesso (veja a seção 2).
 2. Publicar a pasta `site/` na Netlify (arrastar e soltar em app.netlify.com/drop) e copiar o link.
 3. Mandar o link no grupo do WhatsApp.
+
+## 12. Visual neon, roleta e remoção (atualização)
+
+- **Visual:** fundo quase preto; neon suave em pontos escolhidos: títulos, nome sorteado, botão principal, aba e campo ativos e linhas da roleta (fontes Poiret One e Jost). Sem cards: seções direto na página, separadas por espaço e linhas finas. Uma coluna no celular; a partir de 900 px, entrada e painel usam duas colunas. Respeita "reduzir movimento" do aparelho.
+- **Roleta** (`site/roleta.js`): só apresenta o que o servidor sorteou. Na revelação, para no amigo da pessoa; no painel, três roletas giram durante o sorteio e param em presentes, sem mostrar quem tirou quem.
+- **Nomes na roleta:** `nomes_da_roleta()` (migração `005`) devolve só os nomes dos outros participantes, e só a quem participou de um sorteio já realizado. Telefones e regras continuam escondidos.
+- **Remover:** disponível também depois do sorteio. Nesse caso, após confirmação, o painel chama `desfazer_sorteio()` e então remove a pessoa.
+- **Simulador** (`tools/simulador.mjs`): serve o site com um Supabase de mentira. `tests/integracao.mjs sorteio` recusa rodar se houver cadastros reais ou sorteio feito.

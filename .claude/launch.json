@@ -6,6 +6,12 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["tools/servidor.mjs"],
       "port": 5500
+    },
+    {
+      "name": "simulador",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["tools/simulador.mjs"],
+      "port": 5501
     }
   ]
 }

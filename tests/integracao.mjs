@@ -73,6 +73,11 @@ async function faseSorteio() {
 
   const painel = await rpc('painel_admin', tAdmin);
   assert.equal(painel.status, 200, JSON.stringify(painel.json));
+  // Trava: esta fase sorteia, desfaz e remove. Nunca rodar com a família cadastrada.
+  const telefonesDeTeste = new Set(CONTAS.map((c) => c.telefone));
+  const reais = painel.json.participantes.filter((p) => !telefonesDeTeste.has(p.telefone)).length;
+  assert.equal(reais, 0, `há ${reais} cadastro(s) real(is) no banco: teste cancelado`);
+  assert.equal(painel.json.sorteio.status, 'aberto', 'há um sorteio feito no banco: teste cancelado');
   const id = Object.fromEntries(painel.json.participantes.map((p) => [p.nome, p.id]));
   for (const c of CONTAS) assert.ok(id[c.nome], `${c.nome} aparece no painel`);
   assert.ok(painel.json.permissoes.length >= 12, 'permissões padrão criadas pelo gatilho');

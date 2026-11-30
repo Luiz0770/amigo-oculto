@@ -1,5 +1,6 @@
 import { sb, chamarFuncao, mensagemErro, erroDeLogin } from './cliente.js';
-import { el, render, carregando, cabecalho } from './ui.js';
+import { el, render, carregando, cabecalho, campo } from './ui.js';
+import { roletaRevelar } from './roleta.js';
 import { mascararTelefone, normalizarTelefone, telefoneValido, emailDoTelefone } from './telefone.js';
 import { telaAdmin } from './admin.js';
 
@@ -39,14 +40,21 @@ async function sair() {
 }
 
 function telaErroConexao(erro) {
-  render(el('section', { class: 'card centro' },
+  render('simples', el('section', { class: 'secao centro' },
     el('p', { class: 'erro' }, mensagemErro(erro)),
     el('button', { onclick: () => iniciar() }, 'Tentar de novo')));
 }
 
-function campo(rotulo, entrada, ...extras) {
-  return el('label', { class: 'campo' }, el('span', {}, rotulo), entrada, extras);
+// Letreiro à esquerda no computador; em cima no celular.
+function letreiro(linha1, linha2, texto) {
+  return el('header', { class: 'letreiro' },
+    el('span', { class: 'letreiro-presente', 'aria-hidden': 'true' }, '🎁'),
+    el('h1', {}, el('span', { class: 'neon-rosa' }, linha1), ' ', el('span', { class: 'neon-ciano' }, linha2)),
+    el('p', {}, texto));
 }
+
+const letreiroFamilia = () => letreiro('Amigo', 'Oculto', 'O sorteio da família. Entre, espere a hora e descubra quem você tirou.');
+const letreiroPainel = () => letreiro('Painel do', 'organizador', 'Cadastros, regras e sorteio em um só lugar.');
 
 async function telaPaginaAdmin() {
   const { data: configurado, error } = await sb.rpc('admin_configurado');
@@ -87,8 +95,9 @@ function telaConfigurarOrganizador() {
   }
 
   render(
-    cabecalho('🎁 Painel do organizador'),
-    el('form', { class: 'card', novalidate: true, onsubmit: enviar },
+    'entrada',
+    letreiroPainel(),
+    el('form', { class: 'secao', novalidate: true, onsubmit: enviar },
       el('h2', {}, 'Primeiro acesso'),
       el('p', { class: 'dica' }, 'Defina o e-mail e a senha que você vai usar para entrar no painel. Isso só pode ser feito uma vez.'),
       campo('E-mail', email),
@@ -124,8 +133,9 @@ function telaEntradaOrganizador(aviso = '') {
   }
 
   render(
-    cabecalho('🎁 Painel do organizador'),
-    el('form', { class: 'card', novalidate: true, onsubmit: enviar },
+    'entrada',
+    letreiroPainel(),
+    el('form', { class: 'secao', novalidate: true, onsubmit: enviar },
       el('h2', {}, 'Entrar'),
       campo('E-mail', email),
       campo('Senha', senha),
@@ -189,8 +199,9 @@ function telaEntrada(aviso = '', aba = 'entrar') {
     }, 'Criar conta'));
 
   render(
-    cabecalho('🎁 Amigo Oculto da Família'),
-    el('form', { class: 'card', novalidate: true, onsubmit: enviar },
+    'entrada',
+    letreiroFamilia(),
+    el('form', { class: 'secao', novalidate: true, onsubmit: enviar },
       abas,
       criando ? campo('Seu nome (como a família te conhece)', nome) : null,
       campo('Telefone com DDD', telefone, dicaTelefone),
@@ -209,8 +220,8 @@ async function telaParticipante(eu) {
     const topo = cabecalho(`Olá, ${eu.nome}!`, el('button', { class: 'secundario', onclick: sair }, 'Sair'));
 
     if (sorteio.status !== 'realizado') {
-      render(topo, el('section', { class: 'card centro' },
-        el('p', { class: 'emoji', 'aria-hidden': 'true' }, '🎁'),
+      render('participante', topo, el('section', { class: 'secao centro' },
+        el('p', { class: 'emoji flutua', 'aria-hidden': 'true' }, '🎁'),
         el('h2', {}, 'Aguardando o sorteio'),
         el('p', {}, 'O sorteio ainda não foi feito. Volte aqui quando o organizador avisar.'),
         el('button', { class: 'secundario', onclick: () => telaParticipante(eu) }, 'Atualizar')));
@@ -229,16 +240,23 @@ async function telaParticipante(eu) {
           botao.disabled = false;
           return;
         }
+        if (!nome) {
+          erro.textContent = 'Você não entrou neste sorteio. Fale com o organizador.';
+          return;
+        }
+        // Os nomes só enfeitam a roleta: sem eles, ela gira com figuras.
+        const { data: nomes } = await sb.rpc('nomes_da_roleta');
+        await roletaRevelar({ nomes: nomes ?? [], amigo: nome });
         area.replaceChildren(
           el('p', {}, 'Seu amigo oculto é'),
-          el('p', { class: 'nome-amigo' }, nome ?? '—'),
+          el('p', { class: 'nome-amigo' }, nome),
           el('p', { class: 'dica' }, 'Guarde segredo! 🤫'));
         botao.remove();
       },
     }, 'Ver meu amigo oculto');
 
-    render(topo, el('section', { class: 'card centro' },
-      el('p', { class: 'emoji', 'aria-hidden': 'true' }, '🎉'),
+    render('participante', topo, el('section', { class: 'secao centro' },
+      el('p', { class: 'emoji flutua', 'aria-hidden': 'true' }, '🎉'),
       el('h2', {}, 'O sorteio foi realizado!'),
       area, erro, botao));
   } catch (e) {

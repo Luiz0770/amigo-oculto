@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tests/telefone.test.js tests/sorteio.test.ts",
+    "test": "node --test tests/telefone.test.js tests/sequencia.test.js tests/sorteio.test.ts",
     "servidor": "node tools/servidor.mjs"
   }
 }
