@@ -1,5 +1,5 @@
 import { sb, chamarFuncao, mensagemErro, erroDeLogin } from './cliente.js';
-import { el, render, carregando, cabecalho, campo } from './ui.js';
+import { el, render, carregando, cabecalho, campo, campoSenha } from './ui.js';
 import { roletaRevelar } from './roleta.js';
 import { mascararTelefone, normalizarTelefone, telefoneValido, emailDoTelefone } from './telefone.js';
 import { telaAdmin } from './admin.js';
@@ -101,8 +101,8 @@ function telaConfigurarOrganizador() {
       el('h2', {}, 'Primeiro acesso'),
       el('p', { class: 'dica' }, 'Defina o e-mail e a senha que você vai usar para entrar no painel. Isso só pode ser feito uma vez.'),
       campo('E-mail', email),
-      campo('Senha (mínimo 6 caracteres)', senha),
-      campo('Repita a senha', confirmacao, dica),
+      campoSenha('Senha (mínimo 6 caracteres)', senha),
+      campoSenha('Repita a senha', confirmacao, dica),
       erro,
       botao));
   senha.focus();
@@ -138,13 +138,13 @@ function telaEntradaOrganizador(aviso = '') {
     el('form', { class: 'secao', novalidate: true, onsubmit: enviar },
       el('h2', {}, 'Entrar'),
       campo('E-mail', email),
-      campo('Senha', senha),
+      campoSenha('Senha', senha),
       erro,
       botao));
   email.focus();
 }
 
-function telaEntrada(aviso = '', aba = 'entrar') {
+function telaEntrada(aviso = '', aba = 'criar') {
   const criando = aba === 'criar';
   const erro = el('p', { class: 'erro', role: 'alert' }, aviso);
   const nome = el('input', { name: 'nome', maxlength: 40, autocomplete: 'name', required: true });
@@ -190,13 +190,13 @@ function telaEntrada(aviso = '', aba = 'entrar') {
 
   const abas = el('div', { class: 'abas', role: 'tablist' },
     el('button', {
-      type: 'button', role: 'tab', 'aria-selected': String(!criando),
-      class: criando ? '' : 'ativa', onclick: () => telaEntrada('', 'entrar'),
-    }, 'Entrar'),
-    el('button', {
       type: 'button', role: 'tab', 'aria-selected': String(criando),
       class: criando ? 'ativa' : '', onclick: () => telaEntrada('', 'criar'),
-    }, 'Criar conta'));
+    }, 'Criar conta'),
+    el('button', {
+      type: 'button', role: 'tab', 'aria-selected': String(!criando),
+      class: criando ? '' : 'ativa', onclick: () => telaEntrada('', 'entrar'),
+    }, 'Entrar'));
 
   render(
     'entrada',
@@ -205,7 +205,7 @@ function telaEntrada(aviso = '', aba = 'entrar') {
       abas,
       criando ? campo('Seu nome (como a família te conhece)', nome) : null,
       campo('Telefone com DDD', telefone, dicaTelefone),
-      campo('Senha (mínimo 6 caracteres)', senha),
+      campoSenha('Senha (mínimo 6 caracteres)', senha),
       erro,
       botao));
   (criando ? nome : telefone).focus();

@@ -1,5 +1,5 @@
 // Serve o site com um Supabase de mentira, para testar sem tocar no banco real.
-// Abra http://localhost:5501/?cena=entrada|aguardando|revelar|painel|impossivel (a cena fica guardada na aba).
+// Abra http://localhost:5501/?cena=entrada|aguardando|revelar|painel|impossivel, ou /admin/?cena=primeiro (a cena fica guardada na aba).
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
@@ -19,11 +19,11 @@ function supabaseFalso() {
     sorteio: { status: cena === 'revelar' ? 'realizado' : 'aberto', realizado_em: null },
   };
   window.simulador = estado;
-  let sessao = cena === 'entrada' ? null : { user: { id: 'p0' } };
+  let sessao = cena === 'entrada' || cena === 'primeiro' ? null : { user: { id: 'p0' } };
   const ok = (data) => Promise.resolve({ data: structuredClone(data), error: null });
   const rpcs = {
     is_admin: () => ok(cena === 'painel' || cena === 'impossivel'),
-    admin_configurado: () => ok(true),
+    admin_configurado: () => ok(cena !== 'primeiro'),
     painel_admin: () => ok(estado),
     meu_amigo: () => ok('Tia Rosângela'),
     nomes_da_roleta: () => ok(nomes.slice(1)),

@@ -78,7 +78,7 @@ p { margin: 0 0 12px; }
 
 /* ===== Formulários e botões ===== */
 .campo { display: block; margin-bottom: 24px; }
-.campo > span { display: block; font-size: .95rem; color: var(--suave); }
+.campo > :is(span, label) { display: block; font-size: .95rem; color: var(--suave); }
 .campo input {
   width: 100%;
   font: inherit;
@@ -94,6 +94,12 @@ p { margin: 0 0 12px; }
 .campo input::placeholder { color: #777184; }
 .campo input:focus { outline: none; border-color: var(--ciano); box-shadow: 0 1px 0 var(--ciano), 0 12px 14px -13px var(--ciano); }
 .campo input:autofill { -webkit-text-fill-color: var(--texto); box-shadow: inset 0 0 0 99px var(--noite); }
+.senha { position: relative; }
+.senha input { padding-right: 52px; }
+.senha input::-ms-reveal { display: none; } /* o Edge já tem um olho próprio */
+button.olho { position: absolute; right: 0; bottom: 0; display: grid; place-items: center; width: 48px; min-height: 48px; padding: 0; border: 0; background: transparent; box-shadow: none; color: var(--suave); }
+button.olho:hover:not(:disabled) { background: transparent; box-shadow: none; color: var(--ciano); }
+.olho svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .campo small { display: block; margin-top: 6px; color: var(--erro); font-size: .9rem; }
 button {
   font: inherit;
