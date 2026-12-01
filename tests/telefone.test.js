@@ -68,9 +68,11 @@ test('emailDoTelefone gera o identificador interno', () => {
   assert.equal(emailDoTelefone('5511987654321'), `5511987654321@${DOMINIO_EMAIL}`);
 });
 
-test('cópias iguais: a Edge Function cadastrar usa o mesmo telefone.js do site', async () => {
+test('cópias iguais: as Edge Functions usam o mesmo telefone.js do site', async () => {
   const { readFile } = await import('node:fs/promises');
   const site = await readFile(new URL('../site/telefone.js', import.meta.url), 'utf8');
-  const funcao = await readFile(new URL('../supabase/functions/cadastrar/telefone.js', import.meta.url), 'utf8');
-  assert.equal(funcao, site);
+  for (const nome of ['cadastrar', 'redefinir-senha']) {
+    const funcao = await readFile(new URL(`../supabase/functions/${nome}/telefone.js`, import.meta.url), 'utf8');
+    assert.equal(funcao, site, nome);
+  }
 });

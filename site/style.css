@@ -127,6 +127,7 @@ button.secundario.perigo { background: transparent; color: #b98591; }
 button.secundario.perigo:hover:not(:disabled) { background: transparent; color: var(--erro); }
 .topo button.secundario, .secao > button.secundario { margin-inline: -12px; }
 form > button, button.destaque { width: 100%; }
+form.secao > button.secundario { width: 100%; margin: 8px 0 0; }
 button.destaque { font-size: 1.1rem; min-height: 56px; }
 .abas { display: flex; gap: 28px; margin-bottom: 32px; border-bottom: 1px solid var(--linha-fina); }
 .abas button { background: transparent; color: var(--suave); box-shadow: none; border: 0; border-radius: 0; padding: 10px 0; margin-bottom: -1px; border-bottom: 2px solid transparent; }

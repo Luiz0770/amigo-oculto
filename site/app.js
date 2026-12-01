@@ -144,6 +144,65 @@ function telaEntradaOrganizador(aviso = '') {
   email.focus();
 }
 
+// Troca a senha só com o telefone (decisão do organizador: sem comprovação).
+function telaNovaSenha(telefoneDigitado = '') {
+  const erro = el('p', { class: 'erro', role: 'alert' });
+  const telefone = el('input', {
+    name: 'telefone', type: 'tel', inputmode: 'numeric', autocomplete: 'tel',
+    placeholder: '(11) 98765-4321', required: true, value: telefoneDigitado,
+  });
+  const dicaTelefone = el('small');
+  const senha = el('input', { name: 'senha', type: 'password', autocomplete: 'new-password', minlength: 6, required: true });
+  const confirmacao = el('input', { name: 'confirmacao', type: 'password', autocomplete: 'new-password', required: true });
+  const dicaSenha = el('small');
+  const botao = el('button', { type: 'submit', disabled: true }, 'Trocar senha e entrar');
+
+  function validar() {
+    const telefoneOk = telefoneValido(telefone.value);
+    const iguais = senha.value === confirmacao.value;
+    dicaTelefone.textContent = telefone.value && !telefoneOk ? 'Digite DDD + número com 9 dígitos.' : '';
+    dicaSenha.textContent = confirmacao.value && !iguais ? 'As senhas não são iguais.' : '';
+    botao.disabled = !(telefoneOk && senha.value.length >= 6 && iguais);
+  }
+  telefone.addEventListener('input', () => {
+    telefone.value = mascararTelefone(telefone.value);
+    validar();
+  });
+  senha.addEventListener('input', validar);
+  confirmacao.addEventListener('input', validar);
+
+  async function enviar(evento) {
+    evento.preventDefault();
+    botao.disabled = true;
+    erro.textContent = '';
+    const tel = normalizarTelefone(telefone.value);
+    try {
+      await chamarFuncao('redefinir-senha', { telefone: tel, senha: senha.value });
+      const { error } = await sb.auth.signInWithPassword({ email: emailDoTelefone(tel), password: senha.value });
+      if (error) throw new Error(erroDeLogin(error));
+      await iniciar();
+    } catch (e) {
+      erro.textContent = mensagemErro(e);
+      validar();
+    }
+  }
+
+  render(
+    'entrada',
+    letreiroFamilia(),
+    el('form', { class: 'secao', novalidate: true, onsubmit: enviar },
+      el('h2', {}, 'Nova senha'),
+      el('p', { class: 'dica' }, 'Digite o telefone do seu cadastro e escolha uma senha nova.'),
+      campo('Telefone com DDD', telefone, dicaTelefone),
+      campoSenha('Nova senha (mínimo 6 caracteres)', senha),
+      campoSenha('Repita a nova senha', confirmacao, dicaSenha),
+      erro,
+      botao,
+      el('button', { type: 'button', class: 'secundario', onclick: () => telaEntrada('', 'entrar') }, 'Voltar')));
+  validar();
+  (telefoneDigitado ? senha : telefone).focus();
+}
+
 function telaEntrada(aviso = '', aba = 'criar') {
   const criando = aba === 'criar';
   const erro = el('p', { class: 'erro', role: 'alert' }, aviso);
@@ -207,7 +266,10 @@ function telaEntrada(aviso = '', aba = 'criar') {
       campo('Telefone com DDD', telefone, dicaTelefone),
       campoSenha('Senha (mínimo 6 caracteres)', senha),
       erro,
-      botao));
+      botao,
+      criando ? null : el('button', {
+        type: 'button', class: 'secundario', onclick: () => telaNovaSenha(telefone.value),
+      }, 'Esqueci minha senha')));
   (criando ? nome : telefone).focus();
 }
 

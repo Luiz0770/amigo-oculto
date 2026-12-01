@@ -17,7 +17,7 @@ Uma página web única, acessada por **um só link** enviado no grupo do WhatsAp
 ### Fora do escopo (YAGNI)
 
 - Envio de SMS, e-mail ou WhatsApp automático
-- "Esqueci minha senha" automático (o administrador redefine manualmente, veja a seção 8)
+- Comprovação por SMS ou e-mail na troca de senha (veja a seção 14)
 - Vários sorteios ou grupos ao mesmo tempo (é um único sorteio)
 - Lista de desejos e valor do presente
 - Edição do próprio nome ou telefone pelo participante
@@ -176,7 +176,7 @@ A interface é em português do Brasil, pensada primeiro para o celular, com toq
 | Cadastro depois do sorteio | "O sorteio já foi realizado. Fale com o organizador." |
 | Sem internet ou erro do servidor | Aviso "Não foi possível conectar. Tente de novo." e um botão para tentar de novo |
 | Sessão de uma conta removida | `signOut` e volta para a tela de login, com o aviso "Sua conta foi removida pelo organizador." |
-| Pessoa esqueceu a senha | O admin pede ao Claude, ou faz no painel do Supabase (Authentication → Users), uma redefinição de senha para o usuário daquele telefone |
+| Pessoa esqueceu a senha | "Esqueci minha senha" na aba Entrar: telefone e senha nova, sem comprovação (seção 14) |
 | Regras impossíveis | Mensagem específica da seção 6, e nada é gravado |
 
 **Transparência:** o dono do projeto Supabase consegue ver a tabela `resultados` pelo painel do Supabase. O aplicativo nunca mostra essa tabela a ninguém, nem ao admin.
@@ -246,3 +246,9 @@ amigo-oculto/
 - O botão do painel passa a se chamar **Liberar sorteio**. O servidor continua sorteando todos de uma vez nesse momento, conferindo as listas de permitidos; a roleta do painel saiu.
 - Para o participante, o sorteio acontece quando ele toca em **Sortear meu amigo oculto**: a roleta gira e para no nome dele. Depois disso, no mesmo aparelho, o botão **Ver meu amigo oculto** mostra o nome direto (lembrete em `localStorage`, por conta e por sorteio liberado).
 - "Desfazer" passa a se chamar **Cancelar sorteio**. Cadastros e regras continuam travados enquanto o sorteio está liberado.
+
+## 14. Esqueci minha senha (atualização)
+
+- Na aba Entrar, "Esqueci minha senha" pede o telefone e a senha nova, troca e já entra. Usa a Edge Function `redefinir-senha`.
+- **Sem comprovação, por decisão do organizador.** Risco aceito: quem souber o telefone de uma pessoa pode entrar na conta dela e ver quem ela tirou.
+- A função só altera participantes e recusa contas que estejam em `administradores`.

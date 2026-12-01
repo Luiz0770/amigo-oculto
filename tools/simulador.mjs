@@ -19,6 +19,7 @@ function supabaseFalso() {
     sorteio: { status: cena === 'revelar' ? 'realizado' : 'aberto', realizado_em: cena === 'revelar' ? '2026-12-01T12:00:00Z' : null },
   };
   window.simulador = estado;
+  let senhaNova = null;
   let sessao = cena === 'entrada' || cena === 'primeiro' ? null : { user: { id: 'p0' } };
   const ok = (data) => Promise.resolve({ data: structuredClone(data), error: null });
   const rpcs = {
@@ -35,6 +36,11 @@ function supabaseFalso() {
       await new Promise((r) => setTimeout(r, 900));
       if (cena === 'impossivel') return falha('Ninguém pode tirar Beto.');
       estado.sorteio = { status: 'realizado', realizado_em: new Date().toISOString() };
+      return { data: { ok: true }, error: null };
+    },
+    'redefinir-senha': async ({ telefone, senha }) => {
+      if (!estado.participantes.some((p) => p.telefone === telefone)) return falha('Este telefone não tem cadastro. Use Criar conta.');
+      senhaNova = senha;
       return { data: { ok: true }, error: null };
     },
     'remover-participante': async ({ id }) => {
@@ -64,7 +70,11 @@ function supabaseFalso() {
     auth: {
       getSession: () => ok({ session: sessao }),
       signOut: async () => { sessao = null; },
-      signInWithPassword: async () => ({ error: { code: 'invalid_credentials', message: 'Invalid login credentials' } }),
+      signInWithPassword: async ({ password }) => {
+        if (password !== senhaNova) return { error: { code: 'invalid_credentials', message: 'Invalid login credentials' } };
+        sessao = { user: { id: 'p0' } };
+        return { error: null };
+      },
     },
     rpc: (nome) => rpcs[nome](),
     from: tabela,
