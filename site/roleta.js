@@ -16,16 +16,6 @@ function preencher(lista, itens) {
 
 const deslocar = (linhas) => `translateY(calc(var(--linha) * ${-linhas}))`;
 
-// Gira sem parar, enquanto o servidor trabalha.
-function girarSemFim(lista, nomes) {
-  const bloco = montarSequencia(nomes, '🎁', 10);
-  preencher(lista, [...bloco, ...bloco]);
-  return lista.animate(
-    [{ transform: deslocar(0) }, { transform: deslocar(bloco.length) }],
-    { duration: bloco.length * 75, iterations: Infinity },
-  );
-}
-
 // Espera a animação, mas sem ficar presa a ela: em aba oculta ou celular em economia
 // de bateria, os quadros podem atrasar.
 async function terminar(animacao, duracao) {
@@ -77,9 +67,9 @@ function soltarConfete(palco) {
   })(inicio);
 }
 
-function abrirPalco(titulo, rolos, rodape) {
+function abrirPalco(titulo, rolo, rodape) {
   const tituloNo = el('h2', { class: 'palco-titulo', tabindex: -1 }, titulo);
-  const corpo = el('div', { class: `rolos rolos-${rolos.length}` }, rolos.map((r) => r.no));
+  const corpo = el('div', { class: 'rolos' }, rolo.no);
   const rodapeNo = el('div', { class: 'palco-rodape' }, rodape);
   const palco = el('dialog', { class: 'palco' }, el('div', { class: 'palco-conteudo', 'aria-live': 'polite' }, tituloNo, corpo, rodapeNo));
   document.body.append(palco);
@@ -106,7 +96,7 @@ function mostrarFim({ palco, tituloNo, corpo, rodapeNo, fechar }, titulo, conteu
 export async function roletaRevelar({ nomes, amigo }) {
   const rolo = criarRolo();
   const pular = el('button', { type: 'button', class: 'secundario' }, 'Pular animação');
-  const cena = abrirPalco('Quem será?', [rolo], pular);
+  const cena = abrirPalco('Sorteando…', rolo, pular);
   if (!semMovimento()) {
     const animacao = pararEm(rolo.lista, nomes, amigo, 44, 6000);
     const aoCancelar = (evento) => { evento.preventDefault(); animacao.finish(); };
@@ -121,38 +111,5 @@ export async function roletaRevelar({ nomes, amigo }) {
     el('p', { class: 'nome-amigo' }, amigo),
     el('p', { class: 'dica' }, 'Guarde segredo! 🤫'),
   ], 'Fechar');
-  await cena.fechado;
-}
-
-// Organizador: os nomes giram enquanto o servidor sorteia, e param em presentes.
-// Nunca mostra quem tirou quem. Se `tarefa` falhar, fecha o palco e repassa o erro.
-export async function roletaSorteio({ nomes, tarefa }) {
-  const rolos = [criarRolo(), criarRolo(), criarRolo()];
-  const cena = abrirPalco('Sorteando…', rolos, null);
-  const travar = (evento) => evento.preventDefault();
-  cena.palco.addEventListener('cancel', travar);
-  try {
-    if (semMovimento()) {
-      await tarefa();
-    } else {
-      rolos.forEach((r) => girarSemFim(r.lista, nomes));
-      await Promise.all([tarefa(), esperar(2600)]);
-      await Promise.all(rolos.map(async (r, i) => {
-        r.lista.getAnimations().forEach((a) => a.cancel());
-        const duracao = 1900 + i * 900;
-        await terminar(pararEm(r.lista, nomes, '🎁', 18 + i * 7, duracao), duracao);
-        r.no.classList.add('parou');
-      }));
-      await esperar(500);
-    }
-  } catch (erro) {
-    cena.fechar();
-    throw erro;
-  }
-  cena.palco.removeEventListener('cancel', travar);
-  mostrarFim(cena, 'Sorteio realizado!', [
-    el('p', { class: 'palco-emoji', 'aria-hidden': 'true' }, '🎁'),
-    el('p', {}, 'Cada pessoa já pode abrir o link e descobrir quem tirou.'),
-  ], 'Voltar ao painel');
   await cena.fechado;
 }

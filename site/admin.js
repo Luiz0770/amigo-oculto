@@ -1,6 +1,5 @@
 import { sb, chamarFuncao, mensagemErro } from './cliente.js';
 import { el, render, carregando, cabecalho, confirmar, avisar } from './ui.js';
-import { roletaSorteio } from './roleta.js';
 import { formatarTelefone } from './telefone.js';
 
 const formatoData = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
@@ -42,19 +41,19 @@ export async function telaAdmin({ sair }) {
   }
 
   async function remover(pessoa) {
-    const sorteado = dados.sorteio.status !== 'aberto';
+    const liberado = dados.sorteio.status !== 'aberto';
     const sim = await confirmar({
       titulo: `Remover ${pessoa.nome}?`,
-      texto: sorteado
-        ? 'O sorteio já foi feito: remover esta pessoa desfaz o sorteio e apaga todos os resultados. A conta dela também será apagada, e isso não pode ser desfeito.'
+      texto: liberado
+        ? 'O sorteio já foi liberado: remover esta pessoa cancela o sorteio e apaga todos os resultados. A conta dela também será apagada, e isso não pode ser desfeito.'
         : 'A conta desta pessoa será apagada, e isso não pode ser desfeito. Para voltar, ela precisa se cadastrar de novo.',
-      acao: sorteado ? 'Desfazer sorteio e remover' : 'Remover',
+      acao: liberado ? 'Cancelar sorteio e remover' : 'Remover',
       perigo: true,
     });
     if (!sim) return;
     try {
       // O servidor só remove com o sorteio aberto.
-      if (sorteado) {
+      if (liberado) {
         const { error } = await sb.rpc('desfazer_sorteio');
         if (error) throw error;
       }
@@ -65,31 +64,31 @@ export async function telaAdmin({ sair }) {
     await recarregar();
   }
 
-  async function realizar() {
+  async function liberar(evento) {
+    const botao = evento.currentTarget;
     const total = dados.participantes.length;
     const sim = await confirmar({
-      titulo: 'Realizar o sorteio?',
-      texto: `Cadastrados: ${total}. Depois do sorteio, novos cadastros ficam bloqueados.`,
-      acao: 'Sortear agora',
+      titulo: 'Liberar o sorteio?',
+      texto: `Cadastrados: ${total}. Cada pessoa poderá entrar e sortear. Novos cadastros e mudanças nas regras ficam bloqueados.`,
+      acao: 'Liberar sorteio',
     });
     if (!sim) return;
     erroSorteio = '';
     try {
-      await roletaSorteio({
-        nomes: dados.participantes.map((p) => p.nome),
-        tarefa: () => chamarFuncao('sortear'),
-      });
+      botao.disabled = true;
+      botao.textContent = 'Liberando…';
+      await chamarFuncao('sortear');
     } catch (e) {
       erroSorteio = mensagemErro(e);
     }
     await recarregar();
   }
 
-  async function desfazer() {
+  async function cancelar() {
     const sim = await confirmar({
-      titulo: 'Desfazer o sorteio?',
-      texto: 'Todos os resultados serão apagados e será preciso sortear de novo.',
-      acao: 'Desfazer sorteio',
+      titulo: 'Cancelar o sorteio?',
+      texto: 'Todos os resultados serão apagados. Quem já sorteou terá que sortear de novo quando você liberar.',
+      acao: 'Cancelar sorteio',
       perigo: true,
     });
     if (!sim) return;
@@ -122,7 +121,7 @@ export async function telaAdmin({ sair }) {
       el('h2', {}, 'Quem pode tirar quem'),
       el('p', { class: 'dica' }, aberto
         ? 'Toque no nome para abrir. Desmarque quem a pessoa NÃO pode tirar.'
-        : 'As regras ficam travadas depois do sorteio.'),
+        : 'As regras ficam travadas enquanto o sorteio está liberado.'),
       participantes.map((p) => {
         const outros = participantes.filter((o) => o.id !== p.id);
         const total = outros.filter((o) => pode.has(chave(p.id, o.id))).length;
@@ -144,14 +143,15 @@ export async function telaAdmin({ sair }) {
     const secaoSorteio = aberto
       ? el('section', { class: 'secao area-sorteio' },
         el('h2', {}, 'Sorteio'),
-        el('p', {}, 'Quando todos tiverem se cadastrado e as regras estiverem prontas, faça o sorteio.'),
+        el('p', {}, 'Quando todos tiverem se cadastrado e as regras estiverem prontas, libere o sorteio. Cada pessoa sorteia na própria conta.'),
         el('p', { class: 'erro', role: 'alert' }, erroSorteio),
-        el('button', { class: 'destaque', onclick: realizar }, 'Realizar sorteio'))
+        el('button', { class: 'destaque', onclick: liberar }, 'Liberar sorteio'))
       : el('section', { class: 'secao area-sorteio' },
         el('h2', {}, 'Sorteio'),
-        el('p', {}, `Sorteio realizado em ${formatoData.format(new Date(sorteio.realizado_em))}.`),
+        el('p', { class: 'neon-ciano' }, 'Sorteio liberado!'),
+        el('p', {}, `Desde ${formatoData.format(new Date(sorteio.realizado_em))}, cada pessoa pode entrar e sortear.`),
         el('p', { class: 'dica' }, 'Ninguém, nem o organizador, vê quem tirou quem pelo aplicativo.'),
-        el('button', { class: 'secundario', onclick: desfazer }, 'Desfazer sorteio'));
+        el('button', { class: 'secundario', onclick: cancelar }, 'Cancelar sorteio'));
 
     render('painel', topo, cadastrados, regras, secaoSorteio);
   }

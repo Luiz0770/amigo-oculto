@@ -16,7 +16,7 @@ function supabaseFalso() {
   const estado = {
     participantes: ps,
     permissoes: ps.flatMap((a) => ps.filter((b) => b !== a).map((b) => ({ participante_id: a.id, pode_tirar_id: b.id }))),
-    sorteio: { status: cena === 'revelar' ? 'realizado' : 'aberto', realizado_em: null },
+    sorteio: { status: cena === 'revelar' ? 'realizado' : 'aberto', realizado_em: cena === 'revelar' ? '2026-12-01T12:00:00Z' : null },
   };
   window.simulador = estado;
   let sessao = cena === 'entrada' || cena === 'primeiro' ? null : { user: { id: 'p0' } };

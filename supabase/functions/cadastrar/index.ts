@@ -38,7 +38,7 @@ Deno.serve(async (req) => {
 
   const { data: sorteio, error: erroSorteio } = await servico.from('sorteio').select('status').eq('id', 1).single();
   if (erroSorteio) return resposta(500, { erro: 'Erro ao verificar o sorteio.' });
-  if (sorteio.status !== 'aberto') return resposta(409, { erro: 'O sorteio já foi realizado. Fale com o organizador.' });
+  if (sorteio.status !== 'aberto') return resposta(409, { erro: 'O sorteio já começou. Fale com o organizador.' });
 
   const { data: existente } = await servico.from('participantes').select('id').eq('telefone', telefone).maybeSingle();
   if (existente) return resposta(409, { erro: JA_CADASTRADO });
@@ -59,7 +59,7 @@ Deno.serve(async (req) => {
     await servico.auth.admin.deleteUser(criado.user.id);
     if (erroInserir.code === '23505') return resposta(409, { erro: JA_CADASTRADO });
     if (erroInserir.message.includes('já foi realizado')) {
-      return resposta(409, { erro: 'O sorteio já foi realizado. Fale com o organizador.' });
+      return resposta(409, { erro: 'O sorteio já começou. Fale com o organizador.' });
     }
     return resposta(500, { erro: 'Não foi possível criar a conta.', detalhe: erroInserir.message });
   }

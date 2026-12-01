@@ -59,7 +59,7 @@ export function campoSenha(rotulo, entrada, ...extras) {
 // Abre uma caixa de diálogo. Resolve true se a pessoa confirmar, false se cancelar ou apertar Esc.
 export function confirmar({ titulo, texto, acao, perigo = false }) {
   return abrirCaixa(titulo, texto, (fechar) => [
-    el('button', { type: 'button', class: 'secundario', onclick: () => fechar(false) }, 'Cancelar'),
+    el('button', { type: 'button', class: 'secundario', onclick: () => fechar(false) }, 'Voltar'),
     el('button', { type: 'button', class: perigo ? 'perigo' : '', onclick: () => fechar(true) }, acao),
   ]);
 }

@@ -236,7 +236,13 @@ amigo-oculto/
 ## 12. Visual neon, roleta e remoção (atualização)
 
 - **Visual:** fundo quase preto; neon suave em pontos escolhidos: títulos, nome sorteado, botão principal, aba e campo ativos e linhas da roleta (fontes Poiret One e Jost). Sem cards: seções direto na página, separadas por espaço e linhas finas. Uma coluna no celular; a partir de 900 px, entrada e painel usam duas colunas. Respeita "reduzir movimento" do aparelho.
-- **Roleta** (`site/roleta.js`): só apresenta o que o servidor sorteou. Na revelação, para no amigo da pessoa; no painel, três roletas giram durante o sorteio e param em presentes, sem mostrar quem tirou quem.
+- **Roleta** (`site/roleta.js`): só apresenta o que o servidor sorteou. Na revelação, para no amigo da pessoa.
 - **Nomes na roleta:** `nomes_da_roleta()` (migração `005`) devolve só os nomes dos outros participantes, e só a quem participou de um sorteio já realizado. Telefones e regras continuam escondidos.
 - **Remover:** disponível também depois do sorteio. Nesse caso, após confirmação, o painel chama `desfazer_sorteio()` e então remove a pessoa.
 - **Simulador** (`tools/simulador.mjs`): serve o site com um Supabase de mentira. `tests/integracao.mjs sorteio` recusa rodar se houver cadastros reais ou sorteio feito.
+
+## 13. Liberar o sorteio (atualização)
+
+- O botão do painel passa a se chamar **Liberar sorteio**. O servidor continua sorteando todos de uma vez nesse momento, conferindo as listas de permitidos; a roleta do painel saiu.
+- Para o participante, o sorteio acontece quando ele toca em **Sortear meu amigo oculto**: a roleta gira e para no nome dele. Depois disso, no mesmo aparelho, o botão **Ver meu amigo oculto** mostra o nome direto (lembrete em `localStorage`, por conta e por sorteio liberado).
+- "Desfazer" passa a se chamar **Cancelar sorteio**. Cadastros e regras continuam travados enquanto o sorteio está liberado.

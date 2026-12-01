@@ -148,6 +148,7 @@ summary::-webkit-details-marker { display: none; }
 summary::before { content: "›"; flex: none; color: var(--ciano); font-size: 1.4rem; line-height: 1; transition: transform .2s; }
 details[open] > summary::before { transform: rotate(90deg); }
 .contador { margin-left: auto; flex: none; font-weight: 400; font-size: .95rem; color: var(--suave); }
+.area-sorteio .neon-ciano { font-family: var(--letreiro); font-size: 1.5rem; }
 .contador.zero { color: var(--erro); font-weight: 600; }
 .opcao { display: flex; align-items: center; gap: 14px; padding: 8px 0 8px 20px; min-height: 44px; cursor: pointer; overflow-wrap: anywhere; }
 .opcao input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--ciano); }
@@ -180,8 +181,7 @@ dialog { color: var(--texto); border: 0; }
 }
 .palco-conteudo { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 32px; text-align: center; }
 .palco-titulo { font-size: clamp(1.9rem, 7vw, 3rem); margin: 0; color: var(--rosa-claro); text-shadow: var(--brilho-rosa); outline: none; }
-.rolos { display: grid; gap: 28px; width: min(620px, 100%); }
-.rolos-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(900px, 100%); }
+.rolos { width: min(620px, 100%); }
 /* Os nomes nascem e somem no escuro da própria página. */
 .rolo { position: relative; height: calc(var(--linha) * 3); overflow: hidden; }
 .rolo::before { /* linha do meio: onde a roleta para */
@@ -213,13 +213,10 @@ dialog { color: var(--texto); border: 0; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.rolos-3 { gap: clamp(10px, 3vw, 28px); }
-.rolos-3 .rolo-item { font-size: clamp(1rem, 4.2vw, 1.9rem); padding: 0 4px; }
 .rolo.parou::before { --luz: var(--ciano); --halo: rgba(60, 200, 230, .34); }
 .palco-rodape { min-height: 52px; }
 .palco-fim { animation: surgir .6s cubic-bezier(.2, 1.2, .4, 1); max-width: 100%; }
 .palco-fim .nome-amigo { font-size: clamp(2.8rem, 13vw, 6.5rem); }
-.palco-emoji { font-size: 5rem; line-height: 1.1; margin: 0 0 10px; }
 .confete { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
 /* ===== Computador ===== */

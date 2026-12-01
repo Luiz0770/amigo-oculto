@@ -211,10 +211,19 @@ function telaEntrada(aviso = '', aba = 'criar') {
   (criando ? nome : telefone).focus();
 }
 
+// Lembretes deste aparelho. Sem armazenamento (aba privada), a roleta só gira de novo.
+function lembrado(marca) {
+  try { return localStorage.getItem(marca) !== null; } catch { return false; }
+}
+
+function lembrar(marca) {
+  try { localStorage.setItem(marca, '1'); } catch { /* segue sem lembrar */ }
+}
+
 async function telaParticipante(eu) {
   carregando();
   try {
-    const { data: sorteio, error } = await sb.from('sorteio').select('status').eq('id', 1).single();
+    const { data: sorteio, error } = await sb.from('sorteio').select('status, realizado_em').eq('id', 1).single();
     if (error) throw error;
 
     const topo = cabecalho(`Olá, ${eu.nome}!`, el('button', { class: 'secundario', onclick: sair }, 'Sair'));
@@ -223,12 +232,16 @@ async function telaParticipante(eu) {
       render('participante', topo, el('section', { class: 'secao centro' },
         el('p', { class: 'emoji flutua', 'aria-hidden': 'true' }, '🎁'),
         el('h2', {}, 'Aguardando o sorteio'),
-        el('p', {}, 'O sorteio ainda não foi feito. Volte aqui quando o organizador avisar.'),
+        el('p', {}, 'O sorteio ainda não foi liberado. Volte aqui quando o organizador avisar.'),
         el('button', { class: 'secundario', onclick: () => telaParticipante(eu) }, 'Atualizar')));
       return;
     }
 
-    const area = el('div');
+    // A roleta gira uma vez por sorteio neste aparelho; depois, o nome aparece direto.
+    const marca = `sorteou:${eu.id}:${sorteio.realizado_em}`;
+    const jaSorteou = lembrado(marca);
+    const titulo = el('h2', {}, jaSorteou ? 'Você já sorteou!' : 'Chegou a hora do sorteio!');
+    const area = el('div', {}, jaSorteou ? null : el('p', {}, 'Toque no botão para descobrir quem você vai tirar.'));
     const erro = el('p', { class: 'erro', role: 'alert' });
     const botao = el('button', {
       onclick: async () => {
@@ -244,21 +257,24 @@ async function telaParticipante(eu) {
           erro.textContent = 'Você não entrou neste sorteio. Fale com o organizador.';
           return;
         }
-        // Os nomes só enfeitam a roleta: sem eles, ela gira com figuras.
-        const { data: nomes } = await sb.rpc('nomes_da_roleta');
-        await roletaRevelar({ nomes: nomes ?? [], amigo: nome });
+        if (!jaSorteou) {
+          // Os nomes só enfeitam a roleta: sem eles, ela gira com figuras.
+          const { data: nomes } = await sb.rpc('nomes_da_roleta');
+          lembrar(marca);
+          await roletaRevelar({ nomes: nomes ?? [], amigo: nome });
+        }
+        titulo.textContent = 'Você já sorteou!';
         area.replaceChildren(
           el('p', {}, 'Seu amigo oculto é'),
           el('p', { class: 'nome-amigo' }, nome),
           el('p', { class: 'dica' }, 'Guarde segredo! 🤫'));
         botao.remove();
       },
-    }, 'Ver meu amigo oculto');
+    }, jaSorteou ? 'Ver meu amigo oculto' : 'Sortear meu amigo oculto');
 
     render('participante', topo, el('section', { class: 'secao centro' },
       el('p', { class: 'emoji flutua', 'aria-hidden': 'true' }, '🎉'),
-      el('h2', {}, 'O sorteio foi realizado!'),
-      area, erro, botao));
+      titulo, area, erro, botao));
   } catch (e) {
     telaErroConexao(e);
   }
